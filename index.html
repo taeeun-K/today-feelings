@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 기분</title>
+
+  <style>
+
+    @font-face {font-family: 'Cafe24ShiningStar';src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.1/Cafe24Shiningstar.woff') format('woff');font-weight: normal;font-display: swap;}
+    
+    @font-face {font-family: 'OngleipKimkonghae';src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408@1.0/Ownglyph_kimkonghae.woff2') format('woff2');font-weight: normal;font-display: swap;}
+
+    *{margin: 0; padding: 0; box-sizing: border-box;}
+    ul,ol,li{list-style: none;}
+    a{text-decoration: none; color: inherit;}
+    button{cursor: pointer; border: none; background: none;}
+    
+    #wrap {width: 100%;min-height: 100vh;margin: 0 auto;text-align: center;background-color: bisque;display: flex;flex-direction: column;}
+    
+    header {flex: 0 0 auto;height: 60px;display: flex;align-items: center;justify-content: center;}
+    header h1 {font-size: 30px;line-height: 40px;font-family: 'Cafe24ShiningStar';padding-top: 0;}
+    
+    section {flex: 1 1 auto;padding: 20px;display: flex;flex-direction: column;}
+    section .writeBox {position: relative;}
+    section .writeBox .btnBox button{font-size: 20px;}
+    section .writeBox form{width: 100%;}
+    section .writeBox form input{padding-left: 20px; margin-top: 10px; width: 80%; height: 30px; border-radius: 6px; border: 1px solid #ccc;}
+    section .listBox {padding: 20px;width: 100%;margin-top: 20px;font-size: 16px;overflow: auto;border: 1px dashed gray;font-family: 'OngleipKimkonghae';flex: 1 1 auto;height: auto;display: flex;flex-direction: column;}
+    section .writeBox button.btnOk {padding: 2px 5px; position: absolute; right: 10px; top: 5px; font-size: 12px; border: 1px solid #ccc; border-radius: 6px;}
+    section .listBox ul {flex: 1 1 auto;display: flex;flex-direction: column;}
+    section .listBox ul li {text-align: left;display: flex;align-items: center;}
+    section .listBox ul li span { margin-right: 10px;}
+    section .listBox ul li span.txt { margin-right: 0;}
+    section .listBox ul li button.delBtn {margin-left: auto;}
+    
+    footer {flex: 0 0 auto;height: 40px;display: flex;align-items: center;justify-content: center;}
+    footer p{line-height: 20px;font-size: 11px;color: rgb(190, 190, 190);margin: 0;}
+
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <header>
+      <h1>오늘의 기분</h1>
+    </header>
+    <section>
+      <div class="writeBox">
+        <div class="btnBox">
+          <button type="button" data-mood="😀">😀</button>
+          <button type="button" data-mood="😐">😐</button>
+          <button type="button" data-mood="😢">😢</button>
+        </div>
+        
+        <form action="">
+          <input type="text" id="moodInput" placeholder="오늘의 기분 한줄!" />
+        </form>
+        <button type="button" class="btnOk">확인</button>
+      </div>
+
+      <div class="listBox">
+        <ul id="moodList">
+          <!-- 리스트 추가됨 -->
+        </ul>
+      </div>
+    </section>
+    <footer>
+      <p>Made by Kimtaeeun</p>
+    </footer>
+  </div>
+  
+  <script>
+    const moodButtons = document.querySelectorAll('.btnBox button');
+    const moodInput = document.getElementById('moodInput');
+    const btnOk = document.querySelector('button.btnOk');
+    const moodList  = document.getElementById('moodList');
+
+    let selectedMood = '';
+
+    // 무드 버튼 클릭 시 선택된 무드 저장
+    moodButtons.forEach(function(button){
+      button.addEventListener('click', function(){
+        selectedMood = this.getAttribute('data-mood');
+      });
+    });
+
+    //날짜 포멧 함수
+    function getToday(){
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+
+    // 리스트에 항목 추가 함수 (삭제버튼 포함)
+    function addMoodToList(date, mood, content) {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span class="date">${date}</span>
+        <span class="mood">${mood}</span>
+        <span class="txt">${content}</span>
+        <button type="button" class="delBtn">삭제</button>
+      `;
+      // 삭제 버튼 이벤트
+      li.querySelector('.delBtn').addEventListener('click', function(){
+        li.remove();
+        saveMoods();
+      });
+      moodList.appendChild(li);
+    }
+
+    // moodList 초기화 후 로컬스토리지에서 불러오기
+    function loadMoods() {
+      moodList.innerHTML = '';
+      const moods = JSON.parse(localStorage.getItem('moodEntries') || '[]');
+      moods.forEach(function(entry){
+        addMoodToList(entry.date, entry.mood, entry.content);
+      });
+    }
+
+    //무드버튼 및 내용 없이 확인버튼 클릭 시 경고
+    btnOk.addEventListener('click', function(){
+      if(selectedMood === ''){
+        alert('기분을 선택해주세요!');
+        return;
+      }
+      if(moodInput.value.trim() === ''){
+        alert('오늘의 기분을 입력해주세요!');
+        return;
+      }
+      const today = getToday();
+      addMoodToList(today, selectedMood, moodInput.value);
+      saveMoods();
+      moodInput.value = '';
+      selectedMood = '';
+    });
+
+    //엔터키로도 확인버튼 클릭 기능
+    moodInput.addEventListener('keypress', function(event){
+      if(event.key === 'Enter'){
+        btnOk.click();
+      }
+    });
+
+    //로컬스토리지 저장
+    function saveMoods(){
+      const moods = [];
+      moodList.querySelectorAll('li').forEach(function(li){
+        const date = li.children[0].textContent;
+        const mood = li.children[1].textContent;
+        const content = li.children[2].textContent;
+        moods.push({date, mood, content});
+      });
+      localStorage.setItem('moodEntries', JSON.stringify(moods));
+    }
+
+    // 페이지 로드 시 저장된 리스트 불러오기
+    document.addEventListener('DOMContentLoaded', loadMoods);
+
+  </script>
+</body>
+</html>
